@@ -323,7 +323,7 @@ COLL_DIRBASE="$(basename "$COLL")"
 # ── Check 10: resource-listing directory_version bumped when content changed (v1.5.1) ─
 # Detects the silent-staleness class (bug 20260607-8d20ea22-131906-d1rv): an entry's
 # current_version moved but the directory file's top-level directory_version did not, so
-# check-updates/refresh-marketplace-cache never see the release. Requires a sibling
+# check-updates never sees the release. Requires a sibling
 # agent-index-resource-listings git clone; skip-with-notice otherwise.
 log "Check 10: resource-listing directory_version bump"
 e10=${#ERRORS[@]}
@@ -797,22 +797,47 @@ run_docs_check 21 'api[] entries: object form; triggers route to their own entry
 # pre-4.2 orgs. id:{member_folder_id} and catalog-supplied id:{item_drive_id}:{item_id}
 # (member-owned content) are allowed. A file can opt out for one release with the
 # marker comment "<!-- ci025-addressing-exception -->" (the update-path tasks).
+# v1.20.0 (core 4.3.0, Q9): a line carrying <!-- check22-allow:pointer-fallback|owned-content -->
+# is not flagged; a file may declare qualified owned-content placeholders with
+# <!-- check22-owned-ids: NAME ... --> (never folder_id or an org-location name).
 e22=${#ERRORS[@]}; w22=${#WARNINGS[@]}
 log "Check 22: per-backend addressing wording (plain paths since core 4.2.0)"
 ADDR_RE='id:\{[^}]*(folder_id|folderId|shared_root|org_config_id|members_registry|resource_ids)[^}]*\}|id:\{drive_id\}:\{[^}]*\}|On (Google Drive|gdrive)[^.]{0,80}by id|On OneDrive[^.]{0,80}by path|path-first|id-first|finding 63|memberpathreads'
+# A marker counts only as a real comment: "<!--" not preceded by a backtick (quoted in inline code = documentation).
+ALLOW_RE='(^|[^`])<!--[[:space:]]*check22-allow:(pointer-fallback|owned-content)[[:space:]]*-->'
+MARK_RE='(^|[^`])<!--[[:space:]]*check22-allow:'
+OWNED_DECL_RE='^[[:space:]]*<!--[[:space:]]*check22-owned-ids:'
+OWNED_BAD_RE='^(folder_id|folderId)$|org_config_id|shared_root|members_registry|resource_ids|drive_id'
+OWNED_OK_PREFIX_RE='^(client_|project_|idea_|draft_|location\.|old_|previous_|member_)'
+a22=0; o22=0
 for d in api internal setup templates; do
     [[ -d "$COLL/$d" ]] || continue
     while IFS= read -r -d '' f; do
         rel="${f#$COLL/}"
         # The exception counts only as an HTML comment at the start of a line, not prose that names it.
         grep -qE '^[[:space:]]*<!-- ci025-addressing-exception' "$f" 2>/dev/null && continue
+        owned_sed=""
+        for name in $(grep -E "$OWNED_DECL_RE" "$f" | sed -E 's/.*check22-owned-ids:(.*)-->.*/\1/' | tr ',' ' '); do
+            if [[ ! "$name" =~ ^[A-Za-z0-9_.]+$ ]] || [[ "$name" =~ $OWNED_BAD_RE ]] \
+               || { [[ "$name" =~ (folder_id|folderId) ]] && [[ ! "$name" =~ $OWNED_OK_PREFIX_RE ]]; }; then
+                warn "  $rel: check22-owned-ids names '$name', which can't be declared (only a qualified placeholder for member-owned content)"; continue
+            fi
+            owned_sed+="s/id:\\{${name//./\\.}\\}//g;"
+        done
         # A member's own folder (id:{member_folder_id}) is owned content, addressed by id on purpose.
-        hits=$(sed -E 's/id:\{member_folder_id\}//g' "$f" 2>/dev/null | grep -nE "$ADDR_RE" | cut -d: -f1 | tr '\n' ',' | sed 's/,$//')
-        if [[ -n "$hits" ]]; then
-            warn "  $rel (line(s) $hits): per-backend addressing wording — since core 4.2.0 name org locations by plain path (marketplace-eligibility.md § Addressing Org Locations, developer collection)"
-        fi
+        c22_body() { sed -E 's/id:\{member_folder_id\}//g' "$f" 2>/dev/null | sed -E "${owned_sed:-s/^//}"; }
+        hits=$(c22_body | grep -nE "$ADDR_RE" | grep -vE "$ALLOW_RE" | cut -d: -f1 | paste -sd, -)
+        marked=$(c22_body | grep -E "$ADDR_RE" | grep -cE "$ALLOW_RE")
+        declared=$(( $(sed -E 's/id:\{member_folder_id\}//g' "$f" | grep -cE "$ADDR_RE") - $(c22_body | grep -cE "$ADDR_RE") ))
+        stray=$(c22_body | grep -nE "$MARK_RE" | grep -vE "$ADDR_RE" | cut -d: -f1 | paste -sd, -)
+        badreason=$(grep -nE "$MARK_RE" "$f" | grep -vE "$ALLOW_RE" | cut -d: -f1 | paste -sd, -)
+        a22=$((a22+marked)); o22=$((o22+declared))
+        [[ -n "$hits" ]] && warn "  $rel (line(s) $hits): per-backend addressing wording — since core 4.2.0 name org locations by plain path (marketplace-eligibility.md § Addressing Org Locations, developer collection)"
+        [[ -n "$stray" ]] && warn "  $rel (line(s) $stray): check22-allow marker on a line Check 22 doesn't flag — remove it"
+        [[ -n "$badreason" ]] && warn "  $rel (line(s) $badreason): check22-allow marker without a valid reason (pointer-fallback | owned-content)"
     done < <(find "$COLL/$d" -type f -name '*.md' -print0 2>/dev/null)
 done
+log "  allowed: $a22 line(s) by check22-allow marker, $o22 line(s) by check22-owned-ids declaration (each must be on the per-file review list)"
 log "  errors: $(( ${#ERRORS[@]} - e22 )), warnings: $(( ${#WARNINGS[@]} - w22 ))"
 
 # ── Report ──────────────────────────────────────────────────────────────────
