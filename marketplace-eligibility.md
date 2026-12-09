@@ -302,7 +302,7 @@ Since core 4.2.0 with filesystem adapter gdrive 2.12.0 / onedrive 2.8.0, the exe
 - `/shared/...` (the org's shared root)
 - `/{collection}/...` for any installed collection, including `/{collection}/setup/collection-setup-responses.md`
 
-Don't write per-backend addressing instructions ("on Google Drive read by id anchor…, on OneDrive by path…") or id lookups (`id:{folder_id}`, `id:{shared_root}`, `id:{org_config_id}`) for these locations. `id:` addresses are only for content outside them: a member's own space (`id:{member_folder_id}/…`) and content shared from another member's drive (the `id:{item_drive_id}:{item_id}` the org's catalog gives). A collection whose task files rely on this declares `requires_adapter` in `collection.json`. Preflight Check 22 flags leftover per-backend wording (WARNING).
+Don't write per-backend addressing instructions ("on Google Drive read by id anchor…, on OneDrive by path…") or id lookups (`id:{folder_id}`, `id:{shared_root}`, `id:{org_config_id}`) for these locations. `id:` addresses are only for content outside them: a member's own space (`id:{member_folder_id}/…`) and content shared from another member's drive (the `id:{item_drive_id}:{item_id}` the org's catalog gives). A collection whose task files rely on this declares `requires_adapter` in `collection.json`. Preflight Check 22 flags leftover per-backend wording (WARNING). A legitimate id address (a member-owned item, or the bare fallback for an older pointer) is marked `<!-- check22-allow:owned-content -->` / `<!-- check22-allow:pointer-fallback -->` on its line, or its qualified placeholder is declared once per file with `<!-- check22-owned-ids: … -->`; see preflight.md.
 
 ---
 
