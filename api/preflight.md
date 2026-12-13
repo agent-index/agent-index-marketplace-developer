@@ -1,7 +1,7 @@
 ---
 name: preflight
 type: task
-version: 1.12.0
+version: 1.13.0
 collection: developer
 description: Systematic release-readiness check for a collection — validates standards compliance, version consistency, cross-reference integrity, changelog hygiene, and catches the loose ends that slip through during development.
 stateful: false
@@ -401,7 +401,7 @@ Scope: `*.md` under `api/`, `internal/`, `setup/`, `templates/`. Since core 4.2.
 - [ ] **WARNING** per file, listing line numbers, on per-backend addressing instructions for org locations: an `id:` address whose placeholder names a folder id, the shared root, org-config's id, `resource_ids` or the members registry; the drive-qualified org form; the phrases that tell the agent to read by id on Google Drive or by path on OneDrive; and the old ordering and citation words. The exact pattern is `ADDR_RE` in `lib/preflight-cli.sh` Check 22.
 - [ ] Allowed (member-owned content, not org locations): `id:{member_folder_id}/…` and catalog-supplied `id:{item_drive_id}:{item_id}`.
 - [ ] A file carrying the marker comment `<!-- ci025-addressing-exception -->` is skipped (the update-path tasks keep their id reads for one release).
-- [ ] A line carrying `<!-- check22-allow:pointer-fallback -->` or `<!-- check22-allow:owned-content -->` is not flagged; a file may declare qualified owned-content placeholders with `<!-- check22-owned-ids: NAME … -->` (never the bare folder id or an org-location name). Each marker and declared name must be on the collection's per-file review list; a marker on an org-location line is a review failure. A marker on an unflagged line, or with another reason, is a WARNING.
+- [ ] A line carrying `<!-- check22-allow:pointer-fallback -->` or `<!-- check22-allow:owned-content -->` is not flagged; a file may declare qualified owned-content placeholders with `<!-- check22-owned-ids: NAME … -->` (never the bare folder id or an org-location name). Each marker and declared name must be on the collection's per-file review list; a marker on an org-location line is a review failure. A marker on an unflagged line, or with another reason, is a WARNING. (Added in preflight v1.13.0.)
 - [ ] Agent-run preflight (judgment): for every marker and declaration, confirm the address is member-owned or an older-pointer fallback.
 - [ ] Never an ERROR: third-party collections may still target orgs older than core 4.2.0.
 - [ ] Implemented in `lib/preflight-cli.sh` as Check 22.

@@ -1,5 +1,15 @@
 ﻿# Developer Collection — Changelog
 
+## [1.20.0] — <RELEASE_DATE> — Check 22 allow marker; file-format standards move here
+
+### Added
+- **Check 22 allow marker and owned-content declaration** (`lib/preflight-cli.sh`, preflight task 1.13.0): a line carrying `<!-- check22-allow:pointer-fallback -->` or `<!-- check22-allow:owned-content -->` is not flagged, and a file may declare qualified owned-content placeholders once with `<!-- check22-owned-ids: NAME … -->` (never the bare folder id or an org-location name). Each marker and declared name must be on the collection's per-file review list. A marker on an unflagged line or with another reason, or a refused declaration, is a WARNING; Check 22 stays WARNING only and logs the allowed and declared counts. New `lib/tests/preflight-check22.test.sh`. `marketplace-eligibility.md` § "Addressing Org Locations" points to the marker and declaration.
+- **`agent-index-file-format-standards.md`** moved here from meta-docs (developer #12); `marketplace-eligibility.md`, develop 1.6.3 and developer-guide 1.4.2 point to it in this collection.
+
+### Changed
+- **preflight 1.13.0:** the Check 22 self-description is reworded so Check 22 no longer flags it; new bullets for the marker, the declaration and the review-list rule. The listings broadcast lines name `check-updates` only: the marketplace cache is retired, so `refresh-marketplace-cache` no longer compares `directory_version` (also the Check 10 comment in `lib/preflight-cli.sh`).
+- **develop 1.6.3:** `check-updates` compares `directory_version` to decide whether anything is new (drops `refresh-marketplace-cache`).
+
 ## [1.19.0] — 2026-11-20 — plain-path authoring rule and Check 22 (CI-025)
 
 Pairs with core 4.2.0 and filesystem adapter gdrive 2.12.0 / onedrive 2.8.0.

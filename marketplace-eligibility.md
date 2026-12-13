@@ -1,7 +1,7 @@
 # Agent-Index Marketplace Eligibility
 
 **Maintained by:** agent-index
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-13
 
 ---
 
