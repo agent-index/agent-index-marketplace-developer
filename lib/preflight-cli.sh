@@ -360,6 +360,32 @@ log "  errors: $(( ${#ERRORS[@]} - e10 ))"
 log "Check 11: file-integrity sentinel (AIFS:FILE-END)"
 e11=${#ERRORS[@]}; w11=${#WARNINGS[@]}
 FI_MODE=$(grep -oE '"file_integrity"[[:space:]]*:[[:space:]]*"sentinel-v1"' "$COLL/collection.json" 2>/dev/null || true)
+# file_integrity_skip (added in v1.13.0; core-2612 03c C.10.3): an optional collection.json
+# array of paths, relative to the collection root, of .json files that a non-agent-index tool
+# reads and that reject an extra key (e.g. Claude Code's .claude/settings.json). Listed files
+# are not checked for the sentinel. An entry that isn't an existing .json file is a WARNING
+# and isn't applied. Parsed without jq: collection.json flattened to one line, the array's
+# text cut out, its string items taken one per line. FI_SKIP holds the applied entries,
+# newline-delimited, for a literal match below (bash 3.2: no associative arrays).
+FI_SKIP=""; FI_SKIP_SHOWN=""; FI_SKIP_PRESENT=0
+fi_skip_raw=$(tr '\n\r' '  ' < "$COLL/collection.json" 2>/dev/null \
+    | grep -oE '"file_integrity_skip"[[:space:]]*:[[:space:]]*\[[^]]*\]' || true)
+if [[ -n "$fi_skip_raw" ]]; then
+    FI_SKIP_PRESENT=1
+    while IFS= read -r entry; do
+        [[ -n "$entry" ]] || continue
+        norm=${entry#./}
+        if [[ "$norm" != *.json ]]; then
+            warn "  file_integrity_skip entry '$entry' is not a .json file — not applied (only .json files a non-agent-index tool reads may be listed)"
+        elif [[ ! -f "$COLL/$norm" ]]; then
+            warn "  file_integrity_skip entry '$entry' does not exist in the collection — not applied"
+        else
+            FI_SKIP="$FI_SKIP$norm"$'\n'
+            FI_SKIP_SHOWN="${FI_SKIP_SHOWN:+$FI_SKIP_SHOWN, }$norm"
+        fi
+    done < <(echo "$fi_skip_raw" | sed 's/^[^[]*\[//' | grep -oE '"[^"]*"' | sed 's/^"//; s/"$//')
+fi
+fi_skipped(){ case $'\n'"$FI_SKIP" in *$'\n'"$1"$'\n'*) return 0 ;; esac; return 1; }
 UNSTAMPED_COUNT=0
 sentinel_fail() {
     local rel="$1"
@@ -371,6 +397,7 @@ sentinel_fail() {
 }
 while IFS= read -r -d '' f; do
     rel=${f#"$COLL"/}
+    [[ -n "$FI_SKIP" ]] && fi_skipped "$rel" && continue
     tailtxt=$(tail -c 300 "$f" | sed 's/[[:space:]]*$//')
     case "$f" in
         *.md)
@@ -387,6 +414,7 @@ done < <(find "$COLL" \( -name '*.md' -o -name '*.json' -o -name '*.sh' -o -name
 if [[ -z "$FI_MODE" ]] && (( UNSTAMPED_COUNT > 0 )); then
     warn "  $UNSTAMPED_COUNT file(s) without AIFS:FILE-END sentinel — collection has not adopted sentinel-v1 (declare \"file_integrity\": \"sentinel-v1\" in collection.json and stamp files; see marketplace-eligibility.md § File-integrity sentinel, developer collection)"
 fi
+(( FI_SKIP_PRESENT )) && log "  skipped by file_integrity_skip: ${FI_SKIP_SHOWN:-(none)}"
 log "  errors: $(( ${#ERRORS[@]} - e11 )), warnings: $(( ${#WARNINGS[@]} - w11 ))"
 
 # ── Check 12: catalog current_version has a matching released git tag ──────────

@@ -353,7 +353,7 @@ Trailing whitespace/newlines after the marker are permitted. JSON consumers must
 
 **Excluded:** JSONL/append-mode files (per-line parse validity is their integrity check), binary files, third-party files, member free-form content.
 
-**Adoption:** a collection opts in by declaring `"file_integrity": "sentinel-v1"` in `collection.json`. Preflight then treats a missing sentinel on a stampable file as an ERROR (WARNING for non-declaring collections). New collections scaffolded by `develop` declare it from birth. Writers re-stamp on every rewrite; the adapter's write path (gdrive ≥ 2.6.0) verifies post-write that a sentinel present in written content survived, and fails loudly if it did not.
+**Adoption:** a collection opts in by declaring `"file_integrity": "sentinel-v1"` in `collection.json`. Preflight then treats a missing sentinel on a stampable file as an ERROR (WARNING for non-declaring collections). A `.json` file that a non-agent-index tool reads and that rejects the extra key may be listed in `collection.json` `"file_integrity_skip": ["path", …]` (preflight v1.13.0); listed files are left unstamped and not checked, and an entry that isn't an existing `.json` file is a WARNING. New collections scaffolded by `develop` declare it from birth. Writers re-stamp on every rewrite; the adapter's write path (gdrive ≥ 2.6.0) verifies post-write that a sentinel present in written content survived, and fails loudly if it did not.
 
 **Detection contract.** What a reader does on finding a stamped file without its sentinel — treat it as truncated, re-fetch before any heal decision, never overwrite a complete copy with a truncated one — is a runtime rule every session needs. It is authoritative in CLAUDE.md and not restated here.
 

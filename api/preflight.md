@@ -370,6 +370,7 @@ This check applies only when the collection being preflighted is `agent-index-co
 - [ ] If `collection.json` declares `"file_integrity": "sentinel-v1"`: every stampable file (`*.md`, `*.json`, `*.sh`, `*.py`, `*.js`; JSONL and binaries excluded) ends with its per-format `AIFS:FILE-END` encoding — Markdown: final line `<!-- AIFS:FILE-END -->`; JSON: top-level `"_file_end": "AIFS:FILE-END"`; shell/Python: `# AIFS:FILE-END`; JS: `// AIFS:FILE-END`. Missing sentinel is an **ERROR**: the file is presumed tail-truncated. Trailing whitespace after the marker is fine.
 - [ ] If the collection does NOT declare sentinel-v1: emit a single summary WARNING with the unstamped file count, recommending adoption. Do not list per-file.
 - [ ] This is the deterministic replacement for the mid-word heuristic on stamped files; the heuristic (CLI Check 6) remains for unstamped legacy files only.
+- [ ] (Added in preflight v1.13.0.) `collection.json` may list `file_integrity_skip`: paths of `.json` files that a non-agent-index tool reads and that reject an extra key (for example Claude Code's `.claude/settings.json`). Listed files aren't checked for the marker; an entry that isn't an existing `.json` file is a WARNING and isn't applied. The agent-run preflight confirms each listed file is read by such a tool.
 - [ ] Implemented in `lib/preflight-cli.sh` as Check 11.
 
 **Spec document currency (added in preflight task v1.8.0 — `marketplace-eligibility.md` § "Spec Document Currency"):**
